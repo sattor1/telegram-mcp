@@ -1,16 +1,24 @@
 # Personal Telegram MCP
 
-Локальный MCP-сервер для macOS на Apple Silicon. Читает выбранные чаты, ищет
-сообщения, открывает фотографии и документы, распознаёт речь и показывает кадры
-видео. Каждое изменение в Telegram требует отдельного подтверждения в системном
-окне. Сервер работает через stdio.
+**English** · [Русский](README.ru.md)
 
-## Первый запуск
+Use your MCP client to search selected Telegram chats, catch up on unread messages,
+read documents and transcribe voice notes on an Apple silicon Mac. You choose which
+chats the client can read and where it can request changes. **Every change requires
+your approval in a separate macOS dialog.**
 
-Понадобятся macOS на Apple Silicon, Python 3.13, [uv](https://docs.astral.sh/uv/)
-и собственные API ID и API hash с [my.telegram.org/apps](https://my.telegram.org/apps).
-Используйте доверенную локальную копию этого репозитория. Все команды выполняются
-из его корня. Имя `telegram-mcp` на PyPI принадлежит другому проекту.
+The server communicates over stdio and stores your Telegram session and permissions
+in macOS Keychain. The setup prompts and confirmation dialogs are in Russian.
+
+## Quick start
+
+You'll need macOS on Apple silicon, Python 3.13, [uv](https://docs.astral.sh/uv/)
+and your own API ID and API hash from [my.telegram.org/apps](https://my.telegram.org/apps).
+Use a trusted copy of this repository. The package named `telegram-mcp` on PyPI
+belongs to a different project.
+
+Run these commands from the repository root. Skip the second command if you
+don't need speech transcription.
 
 ```sh
 uv sync --locked
@@ -18,32 +26,42 @@ uv sync --locked
 ./setup.command
 ```
 
-Если окружение и модель уже установлены, достаточно открыть `setup.command` в Finder.
-Для работы только с текстом и кадрами можно пропустить `setup-model`.
+Once the environment is ready, you can also open `setup.command` in Finder.
 
-1. Введите API ID, API hash, телефон с кодом страны, код Telegram и, если требуется, пароль 2FA в собственном терминале. Ввод скрыт. Никому не отправляйте эти данные.
-2. Из выведенного списка скопируйте числовые ID разрешённых чатов через запятую, сохраняя знаки минус. До 50 чатов. Пустая строка запрещает чтение всех чатов.
-3. Во втором списке укажите, где разрешены запросы на изменения, включая отправку, сохранение черновика, редактирование и реакции. Enter отключает их везде. Для первого теста можно выбрать только «Избранное».
-4. Сверьте оба списка и введите `да`. Сессия, реквизиты, ID и права сохраняются в связке ключей macOS. Соглашайтесь на доступ только при ожидаемом запуске доверенного приложения.
+1. Enter your API ID, API hash, phone number with country code, Telegram login code
+   and two-step verification password if prompted. Enter these only in your own
+   terminal. The prompts hide your input.
+2. At **Чтение** (read access), enter up to 50 comma-separated chat IDs from
+   the list. Keep any minus signs. A blank line denies access to all chats.
+3. At **Отправка** (write access), select a subset of those IDs for sending,
+   editing, saving drafts and reacting. Press Enter to disable all changes.
+   For a first test, consider allowing writes only in Saved Messages.
+4. Review both lists. Type `да` (yes) to save your credentials, session and
+   permissions in Keychain. Approve Keychain access only when you expect it.
 
-Повторный запуск `./setup.command` заменяет оба списка. После изменения перезапустите MCP-клиент.
-Для выхода остановите клиент и выполните `.venv/bin/python -m tg_mcp logout`.
-Проверьте завершение сессии Personal Telegram MCP в разделе «Устройства» Telegram.
+Running `./setup.command` again replaces both lists. Restart your MCP client after
+changing permissions. To sign out, stop the client and run
+`.venv/bin/python -m tg_mcp logout`. Check **Settings → Devices** in Telegram
+to verify that the Personal Telegram MCP session has ended.
 
-## Подключение
+## Connect an MCP client
 
-Чтобы добавить сервер в Codex CLI, выполните из корня проекта
+### Codex CLI
+
+From the repository root, run
 
 ```sh
 codex mcp add personal-telegram -- "$PWD/scripts/serve"
 ```
 
-Перезапустите клиент. Запросите список доступных чатов и проверьте его перед чтением.
-Для отключения выполните `codex mcp remove personal-telegram`. Удаление регистрации
-не завершает сессию Telegram.
+Restart Codex. Ask it to list the available chats and review the list before
+reading messages. To remove the registration, run `codex mcp remove personal-telegram`.
+Your Telegram session stays active until you sign out.
 
-Для других клиентов с поддержкой stdio укажите абсолютный путь к `scripts/serve`.
-Пример для клиентов с ключом `mcpServers`
+### Other stdio clients
+
+Use the absolute path to `scripts/serve`. For clients that support `mcpServers`,
+replace the sample path in this configuration.
 
 ```json
 {
@@ -56,89 +74,92 @@ codex mcp add personal-telegram -- "$PWD/scripts/serve"
 }
 ```
 
-Включите запрос подтверждения для всех восьми инструментов записи и в клиенте.
-Подключайте только один процесс к данной сессии одновременно.
+Enable client-side confirmation for all eight write tools as well.
+Run only one server process per Telegram session at a time.
 
-При обновлении выполните `uv sync --locked` и перезапустите MCP-клиент.
-Существующий список чтения теперь включает доступ к текстам черновиков,
-документам и фотографиям. Список отправки распространяется на все изменения.
-Если эти права избыточны, до перезапуска измените списки через `./setup.command`.
+**Upgrading** — Run `uv sync --locked` and restart your client. Read access includes
+draft text, documents and photos. Write access covers all eight actions below.
+To narrow existing permissions, run `./setup.command` before restarting.
 
-## Возможности
+## Tools
 
-### Чтение
+### Read messages and media
 
-| Инструмент | Результат |
+| Tool | What it returns |
 | --- | --- |
-| `list_chats` | Разрешённые чаты, число непрочитанных и право запросить отправку |
-| `get_chat` | Название, тип, описание, username, признаки форума и защиты, число участников при наличии |
-| `get_messages` | До 30 последних сообщений. Для предыдущей страницы передайте `before_id` |
-| `search_messages` | Поиск по тексту в одном чате |
-| `search_global` | Поиск только по разрешённым чатам, до 30 самых свежих совпадений с ID чатов |
-| `list_messages` | Даты `from_date` и `to_date` включительно в UTC, формат `YYYY-MM-DD`. Дополнительно можно указать `search_query` или `topic_id` |
-| `get_unread_messages` | Входящие непрочитанные постранично без отметки о прочтении |
-| `get_message_context` | Выбранное сообщение и до 10 соседних с каждой стороны |
-| `get_pinned_messages` | Закреплённые сообщения |
-| `get_post_comments` | Комментарии к посту. Канал и группа обсуждения должны быть разрешены для чтения |
-| `get_message_link` | Ссылка на сообщение в канале или супергруппе |
-| `list_topics` | Темы форума, число непрочитанных и параметры следующей страницы в `next` |
-| `get_drafts` | Тексты черновиков разрешённых диалогов. Можно указать один `chat_id` |
-| `open_photo` | Статичные JPEG, PNG и WebP до 25 мегапикселей. Результат в JPEG со стороной до 2048 пикселей |
-| `inspect_document` | Текстовые файлы UTF-8 или UTF-16 с BOM, изображения, текст одной страницы PDF без OCR |
-| `transcribe_media` | Текст, язык и длительность голосового сообщения, аудио, видео или кружка |
-| `view_video` | От 1 до 8 кадров JPEG с отметками времени, по умолчанию 5 |
+| `list_chats` | Allowed chats, unread counts and permission to request changes |
+| `get_chat` | Title, type, description, username, forum and content protection flags, and member count when available |
+| `get_messages` | Up to 30 messages, newest first. Pass `before_id` for older messages |
+| `search_messages` | Text matches in one chat |
+| `search_global` | Up to 30 recent matches across allowed chats, with chat IDs |
+| `list_messages` | Messages between inclusive UTC dates `from_date` and `to_date` in `YYYY-MM-DD` format. Optionally filter by `search_query` or `topic_id` |
+| `get_unread_messages` | Pages of unread incoming messages without marking them as read |
+| `get_message_context` | A message and up to 10 surrounding messages on either side |
+| `get_pinned_messages` | Pinned messages in one chat |
+| `get_post_comments` | Comments on a channel post. Both the channel and the discussion group require read access |
+| `get_message_link` | A link to a channel or supergroup message |
+| `list_topics` | Forum topics, unread counts and pagination parameters in `next` |
+| `get_drafts` | Draft text from allowed chats, optionally limited to one `chat_id` |
+| `open_photo` | A JPEG preview up to 2048 pixels on the longest side. Accepts static JPEG, PNG and WebP images up to 25 megapixels |
+| `inspect_document` | UTF-8 text, UTF-16 text with a byte order mark, a static image or text from one PDF page without OCR |
+| `transcribe_media` | Transcript, language and duration of a voice note, audio file, video or round video message |
+| `view_video` | 1–8 timestamped JPEG frames, 5 by default |
 
-По умолчанию `get_unread_messages` возвращает список из окна последних 15 сообщений.
-Чтобы прочитать все страницы, передайте `with_cursor=true`. В следующих запросах
-передавайте `next_before_id` как `before_id` до получения `null`. Продолжайте и при
-пустом `messages`, поскольку страница может содержать только исходящие сообщения.
-Статус прочтения запрашивается заново на каждой странице. Если вы прочитаете чат
-в другом клиенте, оставшаяся выборка может измениться.
+**Unread messages** — By default, `get_unread_messages` checks the latest 15 messages.
+To read all pages, set `with_cursor=true` and pass each `next_before_id` as
+`before_id` until the cursor is `null`. Continue even if `messages` is empty.
+A page can contain only outgoing messages. Reading the chat elsewhere can change
+the remaining results because the server checks read status on each page.
 
-Для `open_photo` и `inspect_document` лимит составляет 20 МиБ. Страницы PDF
-нумеруются с 1 в параметре `page`. Для продолжения текста после 24 000 символов
-передайте значение `next_offset` в `offset` на той же странице. Файлы с паролем
-не поддерживаются. У скана без текстового слоя результат может быть пустым.
+**Documents and photos** — Both `open_photo` and `inspect_document` accept files up
+to 20 MiB. PDF page numbers start at 1. After 24,000 characters, pass `next_offset`
+as `offset` on the same `page` to continue. Password-protected PDFs are unsupported.
+Scans without a text layer may return empty text.
 
-### Изменения с подтверждением на Mac
+### Make changes with approval on your Mac
 
-| Инструмент | Действие |
+| Tool | Action |
 | --- | --- |
-| `request_send_message` | Отправить одно текстовое сообщение |
-| `reply_to_message` | Ответить на сообщение по `message_id` |
-| `save_draft` | Сохранить текст в Telegram с заменой текущего черновика |
-| `edit_message` | Заменить текст или подпись своего сообщения |
-| `send_reaction` | Заменить свои реакции на одну стандартную реакцию Telegram |
-| `forward_message` | Переслать проверенную копию текста из `from_chat_id` в `to_chat_id` от вашего имени, без отметки о пересылке, разметки и вложений |
-| `send_file` | Выбрать файл до 100 МиБ вручную в системном окне, проверить путь, размер, получателя и подпись. Для JPEG или PNG можно указать `as_photo=true` |
-| `send_scheduled_message` | Запланировать текст на `schedule_at` в формате ISO 8601 с часовым поясом, например `2030-05-08T14:00:00+03:00` |
+| `request_send_message` | Send one plain-text message |
+| `reply_to_message` | Reply to a specific `message_id` |
+| `save_draft` | Replace the current Telegram draft with new text |
+| `edit_message` | Replace the text or caption of your own message |
+| `send_reaction` | Replace your reactions on a message with one standard Telegram emoji |
+| `forward_message` | Send an approved copy of the text from `from_chat_id` to `to_chat_id` under your name, without a forward header, formatting or attachments |
+| `send_file` | Choose a file up to 100 MiB in the macOS picker, then review its path, size, recipient and caption. Set `as_photo=true` for JPEG or PNG photos |
+| `send_scheduled_message` | Schedule a message using `schedule_at` with an ISO 8601 time and explicit time zone, such as `2030-05-08T14:00:00+03:00` |
 
-Обычный текст и подписи ограничены 500 символами и 10 строками, без разметки
-и предпросмотра ссылок. Отложенную отправку подтвердите минимум за 30 секунд
-до указанного времени. После этого её выполняет сам Telegram, даже если сервер
-остановлен или доступ отозван. Для отмены откройте отложенные сообщения в Telegram.
+Messages and captions are limited to 500 characters and 10 lines. The server
+disables formatting and link previews.
 
-Например, попросите «Покажи контекст последнего голосового в Избранном и расшифруй его»
-или «Покажи 6 кадров последнего видео и отдельно расскажи, о чём говорят».
-Кадры дают выборочный обзор. Короткое событие между кадрами может остаться незамеченным.
+**Scheduled messages** — Approve the message at least 30 seconds before its
+scheduled time. Telegram handles delivery even if you stop the server or revoke
+local access. To cancel, open scheduled messages in Telegram.
 
-### Обработка медиа
+## Local media processing and privacy
 
+Try asking your client to “Show the context of the latest voice note in Saved
+Messages and transcribe it” or “Show six frames from the last video and summarize
+what the speakers said.” Sampled frames can miss brief events.
+
+The `setup-model` command downloads
 [MLX Whisper Large v3 Turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo)
-скачивается по команде `setup-model` в `~/Library/Caches/personal-telegram-mcp`.
-Веса занимают 1,61 ГБ. Для установки зафиксированы ревизия и SHA-256 обоих файлов.
-При очистке кеша повторите установку. Модель загружается в отдельном процессе
-для каждой расшифровки. PyAV декодирует видео и звук без системного ffmpeg.
-Лимит аудио и видео 100 МиБ, аудио для расшифровки до 10 минут. Длительные
-запросы могут потребовать увеличить таймаут инструмента в MCP-клиенте.
-Приложение не сохраняет вложения и расшифровки на диск.
+to `~/Library/Caches/personal-telegram-mcp`. The weights take 1.61 GB.
+The installer pins the revision and verifies the SHA-256 hashes of both files.
+Run it again if you clear the cache.
 
-**Конфиденциальность.** Выбранный MCP-клиент получает содержимое результатов.
-Облачный клиент может передать их модели и сохранить в истории. Ограничьте доступ
-согласованными чатами и учитывайте [правила Telegram по использованию контента](https://telegram.org/tos/content-licensing).
-Подробности в [SECURITY.md](SECURITY.md).
+Each transcription loads the model in a separate process. PyAV decodes audio and
+video without a system FFmpeg installation. Audio and video files can be up to
+100 MiB. Transcription accepts up to 10 minutes of audio. For longer requests,
+you may need to increase the tool timeout in your MCP client.
 
-## Разработка
+The server keeps attachments and transcripts in memory. **Your MCP client receives
+the results.** A cloud client may send them to a model provider and retain them in
+chat history. Grant access only to appropriate chats and review
+[Telegram's content licensing terms](https://telegram.org/tos/content-licensing)
+and the [security model in Russian](SECURITY.md).
+
+## Development
 
 ```sh
 uv sync --locked
@@ -149,14 +170,19 @@ git config --local core.hooksPath .githooks
 .venv/bin/pytest -q
 ```
 
-Тесты запускают реальный обмен MCP по stdio, генерируют тестовые фото, PDF, OGG и MP4,
-работают с имитацией Telegram и подтверждения. Они не требуют учётной записи
-или весов Whisper. Для ручной проверки после входа используйте «Избранное».
-Сначала отмените отправку и убедитесь, что сообщение отсутствует. Затем отдельным
-запросом отправьте тестовый текст и сверьте его в Telegram.
+The tests exercise MCP over stdio and generate sample images, PDFs, OGG audio
+and MP4 video. They simulate Telegram and approval dialogs, so you can run them
+without a Telegram account or Whisper weights.
 
-Перед публикацией проверьте файлы и историю командой
-`.venv/bin/gitleaks git --redact`. Локальный хук проверяет подготовленные изменения,
-GitHub Actions запускает тесты и проверку истории, Dependabot настроен на еженедельные проверки.
+For a manual check after signing in, use Saved Messages. Cancel the first send
+and verify that no message appeared. Then make a separate request to send a test
+message and verify the result in Telegram.
 
-Лицензия исходного кода — [Apache-2.0](LICENSE). Зависимости и веса модели распространяются отдельно на собственных условиях.
+Before publishing, run `.venv/bin/gitleaks git --redact` to scan Git history.
+The local hook checks staged changes. GitHub Actions runs tests and scans history.
+Dependabot checks for updates weekly.
+
+## License
+
+The source code is licensed under [Apache-2.0](LICENSE). Dependencies and model
+weights have their own terms.
