@@ -1,0 +1,30 @@
+[project]
+name = "personal-telegram-mcp"
+version = "0.1.0"
+description = "Local Telegram MCP with explicit chat permissions and native send approval"
+license = "Apache-2.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "telethon>=1.45,<2",
+    "mcp>=1.30,<2",
+    "keyring>=25,<27",
+    "av>=18.1.1,<19",
+    "pillow>=13",
+    "mlx-whisper>=0.4.3,<1",
+    "huggingface-hub>=0.30",
+    "numpy>=2",
+    "pydantic>=2,<3",
+    "pypdf>=6.10,<8",
+]
+
+[dependency-groups]
+dev = ["pytest>=9", "pytest-asyncio>=1", "ruff>=0.14"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 96

@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "telethon-string-session"
+description = "Telethon StringSession"
+regex = '\b1[A-Za-z0-9_-]{350,370}={0,2}'

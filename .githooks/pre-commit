@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if git diff --cached --name-only --diff-filter=ACMR | grep -Eiq '(^|/)(\.env[^/]*|[^/]*\.(session[^/]*|db|sqlite|log|key|pem|wav|ogg|mp4|mov|mp3|m4a|safetensors))$'; then
+  echo "Private files cannot be committed." >&2
+  exit 1
+fi
+exec .venv/bin/gitleaks git --pre-commit --staged --redact --no-banner
