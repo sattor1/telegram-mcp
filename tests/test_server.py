@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError
 from telethon import types, utils
 
 from tg_mcp import access, approval, media
@@ -76,13 +76,13 @@ async def test_real_stdio_handshake_without_login():
             await session.initialize()
             tools = (await session.list_tools()).tools
             assert {t.name for t in tools} == READ | WRITE
-            assert {t.name for t in tools if t.annotations.readOnlyHint} == READ
-            assert all(t.annotations.destructiveHint for t in tools if t.name in WRITE)
+            assert {t.name for t in tools if t.annotations.read_only_hint} == READ
+            assert all(t.annotations.destructive_hint for t in tools if t.name in WRITE)
             file = next(t for t in tools if t.name == "send_file")
-            assert set(file.inputSchema["properties"]) == {"chat_id", "caption", "as_photo"}
+            assert set(file.input_schema["properties"]) == {"chat_id", "caption", "as_photo"}
             send = next(t for t in tools if t.name == "request_send_message")
-            assert set(send.inputSchema["properties"]) == {"text", "chat_id"}
-            assert send.annotations.destructiveHint
+            assert set(send.input_schema["properties"]) == {"text", "chat_id"}
+            assert send.annotations.destructive_hint
 
 
 def test_signed_ids_are_distinct():
@@ -200,7 +200,7 @@ async def test_mcp_video_content(app, monkeypatch):
     )
     app.client.get_messages.return_value = msg(7)
     result = await create_server(app).call_tool("view_video", {"chat_id": 11, "message_id": 7})
-    assert result[-1].mimeType == "image/jpeg"
+    assert result.content[-1].mime_type == "image/jpeg"
 
 
 async def test_revocation_during_confirmation(app, monkeypatch):

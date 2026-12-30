@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError
 from telethon import functions, types, utils
 
 from tg_mcp import access, approval
@@ -56,9 +56,14 @@ def env(monkeypatch):
     monkeypatch.setattr(approval, "confirm", confirm)
     monkeypatch.setattr(approval, "choose_file", picker)
     tg = Telegram(client, profile)
-    return NS(
-        tg=tg, client=client, call=create_server(tg).call_tool, confirm=confirm, picker=picker
-    )
+    server = create_server(tg)
+
+    async def call(name, args):
+        result = await server.call_tool(name, args)
+        assert not result.is_error
+        return result.content
+
+    return NS(tg=tg, client=client, call=call, confirm=confirm, picker=picker)
 
 
 async def test_global_never_reads_outside_grants_or_leaks_mismatched_rows(env):
@@ -444,7 +449,7 @@ async def test_mcp_photo_and_document_in_memory(env):
         )
     )
     result = await env.call("open_photo", TARGET)
-    assert result[0].mimeType == "image/jpeg"
+    assert result[0].mime_type == "image/jpeg"
     with Image.open(io.BytesIO(base64.b64decode(result[0].data))) as image:
         assert image.size == (2048, 1024)
     data = b"key,value\n1,2"

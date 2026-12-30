@@ -4,8 +4,8 @@ from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated
 
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ImageContent, TextContent, ToolAnnotations
 from pydantic import AwareDatetime, Field
 
@@ -16,9 +16,9 @@ Limit = Annotated[int, Field(ge=1, le=30)]
 MessageID = Annotated[int, Field(ge=1, le=2147483647)]
 Query = Annotated[str, Field(min_length=1, max_length=200)]
 Text = Annotated[str, Field(min_length=1, max_length=500)]
-READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
+READ = ToolAnnotations(read_only_hint=True, open_world_hint=True)
 SEND = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True
+    read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=True
 )
 
 
@@ -33,7 +33,7 @@ def create_server(backend=None):
             if backend:
                 await backend.client.disconnect()
 
-    mcp = FastMCP(
+    mcp = MCPServer(
         "personal-telegram",
         lifespan=lifespan,
         instructions=(
@@ -184,7 +184,7 @@ def create_server(backend=None):
     async def open_photo(chat_id: int, message_id: MessageID):
         """View a photo or static JPEG, PNG or WebP attachment as a JPEG up to 2048 px."""
         photo = await call(Telegram.inspect, chat_id, message_id, kind="photo")
-        return ImageContent(type="image", data=photo["jpeg"], mimeType="image/jpeg")
+        return ImageContent(type="image", data=photo["jpeg"], mime_type="image/jpeg")
 
     @mcp.tool(annotations=READ)
     async def inspect_document(
@@ -200,7 +200,7 @@ def create_server(backend=None):
             Telegram.inspect, chat_id, message_id, kind="document", page=page, offset=offset
         )
         if "jpeg" in data:
-            return ImageContent(type="image", data=data["jpeg"], mimeType="image/jpeg")
+            return ImageContent(type="image", data=data["jpeg"], mime_type="image/jpeg")
         return data
 
     @mcp.tool(annotations=READ)
@@ -226,7 +226,7 @@ def create_server(backend=None):
         ]
         for frame in video["frames"]:
             items.append(TextContent(type="text", text=f"{frame['seconds']} s"))
-            items.append(ImageContent(type="image", data=frame["jpeg"], mimeType="image/jpeg"))
+            items.append(ImageContent(type="image", data=frame["jpeg"], mime_type="image/jpeg"))
         return items
 
     @mcp.tool(annotations=SEND)
